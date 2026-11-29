@@ -14,7 +14,7 @@ enum class HatType {
     WHEN_BROADCAST_RECEIVED
 };
 
-inline bool HatRestartsThreads(HatType type) {
+inline bool hatRestartsThreads(HatType type) {
     switch (type) {
         case HatType::WHEN_FLAG_CLICKED: return true;
         case HatType::WHEN_KEY_PRESSED: return false;

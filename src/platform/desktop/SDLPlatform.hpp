@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <SDL2/SDL.h>
 #include <unordered_map>
 #include <string>
@@ -8,17 +9,25 @@
 
 class SDLPlatform : public IPlatform {
 public:
-    bool Initialize() override;
-    void Shutdown() override;
+    bool initialize() override;
+    void shutdown() override;
 
-    bool LoadAllAssets() override;
+    double getDeltaTime() const override;
 
-    void PollEvents() override;
-    bool ShouldClose() const override;
+    bool loadAllAssets(Scene& scene) override;
 
-    void BeginFrame() override;
-    void RenderScene(const Scene& scene) override;
-    void EndFrame() override;
+    void pollEvents() override;
+    bool shouldClose() const override;
+
+    double getMouseX() override;
+    double getMouseY() override;
+    bool getMouseDown() override;
+    bool getKeyPressed(const std::string& key) override;
+    std::chrono::system_clock::time_point getCurrentDateTime() override;
+
+    void beginFrame() override;
+    void renderScene(const Scene& scene) override;
+    void endFrame() override;
 
 private:
     bool should_close = false;

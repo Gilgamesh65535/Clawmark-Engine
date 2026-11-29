@@ -1,28 +1,37 @@
 #pragma once
 
+#include <chrono>
+
 class Scene;  // Forward declaration of Scene so IPlatform.hpp can include it without circular dependency
 
 class IPlatform {
 public:
     virtual ~IPlatform() = default;
 
+    virtual double getDeltaTime() const = 0;  // Returns the time in seconds since the last frame (used for sequencer)
+
     // Initializes the platform
     // For example, on Windows/Linux, this would initialize SDL2
     // On something like GameCube/Wii, this would initialize the GX graphics library and other necessary subsystems
-    virtual bool Initialize() = 0;
-    virtual void Shutdown() = 0;
+    virtual bool initialize() = 0;
+    virtual void shutdown() = 0;
 
     // TODO: Dynamic loading/unloading would be useful for platforms with less RAM, maybe make a LoadAsset() and UnloadAsset() function later
-    virtual bool LoadAllAssets() = 0; // Load all assets (images, sounds, etc.) into memory
+    virtual bool loadAllAssets(Scene& scene) = 0; // Load all assets (images, sounds, etc.) into memory
 
-    // Polls for events (like input, window close, etc.)
-    virtual void PollEvents() = 0;
+    // Application management
+    virtual void pollEvents() = 0;
+    virtual bool shouldClose() const = 0;
 
-    // Check whether the application should continue running
-    virtual bool ShouldClose() const = 0;
+    // Sensing io stuff, like mouse position, keyboard input, etc. will be handled by the platform
+    virtual double getMouseX() = 0;
+    virtual double getMouseY() = 0;
+    virtual bool getMouseDown() = 0;
+    virtual bool getKeyPressed(const std::string& key) = 0;
+    virtual std::chrono::system_clock::time_point getCurrentDateTime() = 0;
 
     // Rendering stuff
-    virtual void BeginFrame() = 0;
-    virtual void RenderScene(const Scene& scene) = 0;
-    virtual void EndFrame() = 0;
+    virtual void beginFrame() = 0;
+    virtual void renderScene(const Scene& scene) = 0;
+    virtual void endFrame() = 0;
 };

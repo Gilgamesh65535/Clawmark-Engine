@@ -19,10 +19,10 @@ public:
     std::vector<std::unique_ptr<Sprite>> sprites;
     std::unordered_map<HatType, std::vector<HatScript>> hatScripts;
 
-    void AddSprite(std::unique_ptr<Sprite> sprite);
-    void RegisterHat(HatType type, HatScript hat);
+    void addSprite(std::unique_ptr<Sprite> sprite);
+    void registerHat(HatType type, HatScript hat);
 
     // Functions used by blocks
-    RenderedTarget* GetTargetForStage();
-    RenderedTarget* GetSpriteTargetByName(const std::string& name);
+    RenderedTarget* getTargetForStage();
+    RenderedTarget* getSpriteTargetByName(const std::string& name);
 };

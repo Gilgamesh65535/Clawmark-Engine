@@ -15,10 +15,10 @@ class Sequencer {
 public:
     // In Scratch's sequencer.js, these functions are called "stepThreads" and "stepThread",
     // but that one character difference makes it so confusing so this is way better
-    void StepAllThreads(double dt);
-    void StepThread(Thread& thread);
+    void stepAllThreads(double dt);
+    void stepThread(Thread& thread);
 
-    void StartHats(HatType type, Scene& scene);  // Starts all threads for a given hat type
+    void startHats(HatType type, Scene& scene);  // Starts all threads for a given hat type
 
     std::vector<std::unique_ptr<Thread>> threads;
 };

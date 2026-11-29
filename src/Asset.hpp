@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-class Costume {
+class CostumeAsset {
 public:
     std::string assetId;
     std::string name;
@@ -17,10 +17,10 @@ public:
     uint32_t width = 0;
     uint32_t height = 0;
 
-    Costume() = default;
+    CostumeAsset() = default;
 
     // Constructor for Costume
-    Costume(const std::string& name,
+    CostumeAsset(const std::string& name,
             uint8_t bitmapResolution,
             const std::string& dataFormat,
             const std::string& assetId,
@@ -35,7 +35,7 @@ public:
     {}
 };
 
-class Sound {
+class SoundAsset {
 public:
     std::string name;
     std::string dataFormat;  // "wav", "mp3", etc.

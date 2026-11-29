@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -11,7 +12,16 @@
 #include "Scene.hpp"
 #include "Sprite.hpp"
 
-bool SDLPlatform::Initialize() {
+static Uint64 lastFrameTime = 0;
+
+double SDLPlatform::getDeltaTime() const {
+    Uint64 currentFrameTime = SDL_GetPerformanceCounter();
+    double deltaTime = (double)(currentFrameTime - lastFrameTime) / SDL_GetPerformanceFrequency();
+    lastFrameTime = currentFrameTime;
+    return deltaTime;
+}
+
+bool SDLPlatform::initialize() {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         return false;
     }
@@ -24,12 +34,13 @@ bool SDLPlatform::Initialize() {
     }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");  // Makes the rendering look fancier (anti-aliasing)
 
-    // Create a window and renderer
+    // Create a window
     window = SDL_CreateWindow("Scratch", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 480, 360, SDL_WINDOW_SHOWN);
     if (!window) {
         return false;
     }
 
+    // Create a renderer with hardware acceleration and vsync
     renderer = SDL_CreateRenderer(window, -1, 0);
     if (!renderer) {
         SDL_DestroyWindow(window);
@@ -37,12 +48,14 @@ bool SDLPlatform::Initialize() {
         SDL_Quit();
         return false;
     }
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);  // White background, just like Scratch
 
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    lastFrameTime = SDL_GetPerformanceCounter();  // So the first call to GetDeltaTime() returns a reasonable value
+
     return true;
 }
 
-void SDLPlatform::Shutdown() {
+void SDLPlatform::shutdown() {
     if (renderer) {  // Stop renderer
         SDL_DestroyRenderer(renderer);
         renderer = nullptr;
@@ -61,10 +74,10 @@ void SDLPlatform::Shutdown() {
     SDL_Quit();
 }
 
-bool SDLPlatform::LoadAllAssets() {
+bool SDLPlatform::loadAllAssets(Scene& scene) {
     // Check if ./assets exists
     if (!std::filesystem::exists("assets") || !std::filesystem::is_directory("assets")) {
-        return true;  // No assets directory found, but this isn't a fatal error; just means no assets to load
+        return true;  // No assets directory found, but this isn't a fatal error, just means no assets to load
     }
 
     // Get a list of everything in ./assets
@@ -91,13 +104,25 @@ bool SDLPlatform::LoadAllAssets() {
             // Store it by filename
             std::string name = std::filesystem::path(file).stem().string(); // "cat" from "assets/cat.png"
             textures[name] = texture;
+            // Store the width and height of the texture
+            int w, h;
+            SDL_QueryTexture(texture, NULL, NULL, &w, &h);
+            // Find matching costume and store dimensions
+            for (auto& spritePtr : scene.sprites) {
+                for (auto& costume : spritePtr->costumes) {
+                    if (costume.assetId == name) {
+                        costume.width = static_cast<uint32_t>(w);
+                        costume.height = static_cast<uint32_t>(h);
+                    }
+                }
+            }
         }
     }
 
     return true;
 }
 
-void SDLPlatform::PollEvents() {
+void SDLPlatform::pollEvents() {
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
@@ -106,16 +131,48 @@ void SDLPlatform::PollEvents() {
     }
 }
 
-bool SDLPlatform::ShouldClose() const {
+bool SDLPlatform::shouldClose() const {
     return should_close;
 }
 
-void SDLPlatform::BeginFrame() {
+double SDLPlatform::getMouseX() {
+    // Gets the distance from the center of the stage, +x is right, -x is left
+    int x, y;
+    SDL_GetMouseState(&x, &y);
+    return static_cast<double>(x - 240);  // Center of stage is (240, 180)
+}
+
+double SDLPlatform::getMouseY() {
+    // Gets the distance from the center of the stage, +y is up, -y is down
+    int x, y;
+    SDL_GetMouseState(&x, &y);
+    return static_cast<double>(180 - y);  // Center of stage is (240, 180)
+}
+
+bool SDLPlatform::getMouseDown() {
+    const Uint32 buttons = SDL_GetMouseState(nullptr, nullptr);
+    return (buttons & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK)) != 0;
+}
+
+bool SDLPlatform::getKeyPressed(const std::string& key) {
+    const Uint8* state = SDL_GetKeyboardState(nullptr);
+    SDL_Scancode scancode = SDL_GetScancodeFromName(key.c_str());
+    if (scancode == SDL_SCANCODE_UNKNOWN) {
+        return false;  // Key not recognized
+    }
+    return state[scancode] != 0;
+}
+
+std::chrono::system_clock::time_point SDLPlatform::getCurrentDateTime() {
+    return std::chrono::system_clock::now();
+}
+
+void SDLPlatform::beginFrame() {
     frameStart = SDL_GetPerformanceCounter();
     SDL_RenderClear(renderer);
 }
 
-void SDLPlatform::RenderScene(const Scene& scene) {
+void SDLPlatform::renderScene(const Scene& scene) {
     for (const auto& spritePtr : scene.sprites) {
         const Sprite& sprite = *spritePtr;
         for (const auto& clonePtr : sprite.clones) {
@@ -124,8 +181,8 @@ void SDLPlatform::RenderScene(const Scene& scene) {
             if (!clone.visible) continue;  // Skip invisible clones
 
             // Get the current costume for this clone
-            if (clone.currentCostumeIndex >= clone.sprite->costumes.size()) continue;  // Invalid costume index
-            const Costume& costume = clone.sprite->costumes[clone.currentCostumeIndex];
+            if (clone.currentCostume >= clone.sprite->costumes.size()) continue;  // Invalid costume index
+            const CostumeAsset& costume = clone.sprite->costumes[clone.currentCostume];
 
             // Find the texture for this costume
             std::string textureName = std::string(costume.assetId.begin(), costume.assetId.end());
@@ -139,11 +196,13 @@ void SDLPlatform::RenderScene(const Scene& scene) {
 
             // Adjust for bitmap resolution and clone size
             SDL_Rect destRect;
-            u_int8_t bitmapResolution = costume.bitmapResolution;
+            uint8_t bitmapResolution = costume.bitmapResolution;
             destRect.w = static_cast<int>(texW * (clone.size / 100.0) / bitmapResolution);
             destRect.h = static_cast<int>(texH * (clone.size / 100.0) / bitmapResolution);
-            destRect.x = static_cast<int>(240 + clone.x - destRect.w / 2);  // Center of stage is (240, 180)
-            destRect.y = static_cast<int>(180 - clone.y - destRect.h / 2);  // Invert y-axis
+            // destRect.x = static_cast<int>(240 + clone.x - destRect.w / 2);  // Center of stage is (240, 180)
+            // destRect.y = static_cast<int>(180 - clone.y - destRect.h / 2);  // Invert y-axis
+            destRect.x = static_cast<int>(240 + clone.x - (costume.rotationCenterX * clone.size / 100.0 / bitmapResolution));
+            destRect.y = static_cast<int>(180 - clone.y - (costume.rotationCenterY * clone.size / 100.0 / bitmapResolution));
 
             // Handle angles and flipping
             double angle = 0.0;
@@ -156,6 +215,7 @@ void SDLPlatform::RenderScene(const Scene& scene) {
             }
 
             // Render the sprite
+            // TODO: For SVGs, I think the GPU is rasterizing them only once ahead of time, it'd look much better to rerasterize when the size or rotation changes
             SDL_RenderCopyEx(
                 renderer,
                 texture,
@@ -169,7 +229,7 @@ void SDLPlatform::RenderScene(const Scene& scene) {
     }
 }
 
-void SDLPlatform::EndFrame() {
+void SDLPlatform::endFrame() {
     SDL_RenderPresent(renderer);
 
     // Check how long the frame took

@@ -2,17 +2,20 @@
 #include "Globals.hpp"
 #include "Sprite.hpp"
 
-void RenderedTarget::SetXY(double x, double y, bool force) {
+void RenderedTarget::setXY(double x, double y, bool force) {
     if (isStage) return;
     if (dragging && !force) return;
-    auto [fx, fy] = GetFencedPosition(x, y);
+    auto [fx, fy] = getFencedPosition(x, y);
     this->x = fx;
     this->y = fy;
     if (visible) g_redrawRequested = true;
 }
 
-std::pair<double, double> RenderedTarget::GetFencedPosition(double newX, double newY) {
-    const Costume& costume = sprite->costumes[currentCostume];
+std::pair<double, double> RenderedTarget::getFencedPosition(const double x, const double y) {
+    double newX = x;
+    double newY = y;
+
+    const CostumeAsset& costume = sprite->costumes[currentCostume];
 
     double scaledW = (costume.width * size / 100.0) / costume.bitmapResolution;
     double scaledH = (costume.height * size / 100.0) / costume.bitmapResolution;

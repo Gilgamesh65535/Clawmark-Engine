@@ -1,6 +1,6 @@
 #include "Sequencer.hpp"
 
-void Sequencer::StepAllThreads(double dt) {
+void Sequencer::stepAllThreads(double dt) {
     // Step through each thread in the sequencer
     for (auto& thread : threads) {
         if (thread->isKilled) {
@@ -20,7 +20,7 @@ void Sequencer::StepAllThreads(double dt) {
                     continue;  // Still waiting, skip stepping this thread
                 }
             }
-            StepThread(*thread);  // Where the magic happens
+            stepThread(*thread);  // Where the magic happens
         }
     }
     // Remove threads marked as killed or done
@@ -34,15 +34,15 @@ void Sequencer::StepAllThreads(double dt) {
     }
 }
 
-inline void Sequencer::StepThread(Thread& thread) {
+inline void Sequencer::stepThread(Thread& thread) {
     thread.status = thread.script(thread);  // Execute the script function and update the status
 }
 
-void Sequencer::StartHats(HatType type, Scene& scene) {
+void Sequencer::startHats(HatType type, Scene& scene) {
     auto it = scene.hatScripts.find(type);
     if (it != scene.hatScripts.end()) {
         // If the hat type restarts threads, kill all existing threads of that type
-        if (HatRestartsThreads(type)) {
+        if (hatRestartsThreads(type)) {
             for (auto& thread : threads) {
                 if (thread->hatType == type) {
                     thread->isKilled = true;

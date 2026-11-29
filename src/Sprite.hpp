@@ -44,8 +44,8 @@ enum class VideoState : uint8_t {
 class Sprite {
 public:
     std::string name;  // In Scratch, it's saved as a UTF-16 string, but in project.json it's always UTF-8
-    std::vector<Costume> costumes;
-    std::vector<Sound>   sounds;
+    std::vector<CostumeAsset> costumes;
+    std::vector<SoundAsset>   sounds;
 
     // All live instances (original + clones) of this sprite
     // The first element [0] is always the original RenderedTarget
@@ -61,8 +61,8 @@ public:
     uint32_t id;
     std::unordered_map<std::string, Variable> variables;
 
-    Variable* LookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage = false);
-    const Variable* LookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage = false) const;
+    Variable* lookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage = false);
+    const Variable* lookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage = false) const;
 };
 
 // RenderedTarget:
@@ -101,9 +101,9 @@ public:
 
     // Rendered target functions for blocks
 
-    void SetXY(double x, double y, bool force = false);
+    void setXY(double x, double y, bool force = false);
 
-    inline void SetDirection(double direction) {
+    inline void setDirection(double direction) {
         if (isStage || !std::isfinite(direction)) return;
         if (visible) g_redrawRequested = true;
 
@@ -114,22 +114,22 @@ public:
         this->direction = direction;
     }
 
-    inline void SetDraggable(bool draggable) {
+    inline void setDraggable(bool draggable) {
         if (isStage) return;
         this->draggable = !!draggable;
     }
 
-    inline void SetVisible(bool visible) {
+    inline void setVisible(bool visible) {
         if (isStage) return;
         if (this->visible) g_redrawRequested = true;
         this->visible = !!visible;
     }
 
-    inline void SetSize(double size) {
+    inline void setSize(double size) {
         if (isStage || !std::isfinite(size)) return;
         if (!sprite || sprite->costumes.empty()) return;
 
-        const Costume& costume = sprite->costumes[currentCostume];
+        const CostumeAsset& costume = sprite->costumes[currentCostume];
 
         if (costume.width <= 0 || costume.height <= 0 ||
             costume.bitmapResolution <= 0) {
@@ -153,16 +153,16 @@ public:
         if (visible) g_redrawRequested = true;
     }
 
-    inline void SetEffect(const std::string& effectName, double value) {
+    inline void setEffect(const std::string& effectName, double value) {
         // Stub
     }
 
-    inline void ClearEffects() {
+    inline void clearEffects() {
         if (visible) g_redrawRequested = true;
         this->effects = Effects();
     }
 
-    inline void SetCostume(double index) {
+    inline void setCostume(double index) {
         if (visible) g_redrawRequested = true;
 
         if (!sprite || sprite->costumes.empty()) return;
@@ -180,5 +180,5 @@ public:
     }
 
 private:
-    std::pair<double, double> GetFencedPosition(double newX, double newY);
+    std::pair<double, double> getFencedPosition(double newX, double newY);
 };
