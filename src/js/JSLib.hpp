@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <any>
 #include <cmath>
+#include <sstream>
 #include <string>
 #include "Variable.hpp"
 
@@ -87,5 +88,54 @@ namespace JS {
         std::transform(str.begin(), str.end(), str.begin(),
                        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         return str;
+    }
+
+    inline double parseInt(const std::any& value, int radix = 10) {
+        const double NaN = std::numeric_limits<double>::quiet_NaN();
+
+        if (value.type() == typeid(bool)) {
+            return std::any_cast<bool>(value) ? 1.0 : 0.0;
+        }
+
+        if (value.type() == typeid(double)) {
+            return std::trunc(std::any_cast<double>(value));
+        }
+
+        if (value.type() != typeid(std::string))
+            return NaN;
+
+        const std::string& str = std::any_cast<const std::string&>(value);
+
+        if (radix < 2 || radix > 36)
+            return NaN;
+
+        try {
+            size_t idx;
+            long long result = std::stoll(str, &idx, radix);
+
+            if (idx == 0)
+                return NaN;
+
+            return static_cast<double>(result);
+        } catch (...) {
+            return NaN;
+        }
+    }
+
+    inline int indexOf(const std::any& value, const std::string& search) {
+        if (value.type() != typeid(std::string)) return -1;
+        const std::string& str = std::any_cast<const std::string&>(value);
+        size_t pos = str.find(search);
+        return (pos != std::string::npos) ? static_cast<int>(pos) : -1;
+    }
+
+    inline double toFixed(double value, int digits = 0) {
+        if (std::isnan(value)) return std::numeric_limits<double>::quiet_NaN();
+        if (std::isinf(value)) return value;
+
+        std::ostringstream out;
+        out.precision(digits);
+        out << std::fixed << value;
+        return std::stod(out.str());
     }
 }
