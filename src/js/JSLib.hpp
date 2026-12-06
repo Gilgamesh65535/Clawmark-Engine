@@ -59,7 +59,7 @@ namespace JS {
             return n != 0.0 && !std::isnan(n);  // 0 and NaN are false, everything else is true
         } else if (value.type() == typeid(std::string)) {
             return !std::any_cast<std::string>(value).empty();  // Empty string is false, non-empty string is true
-        } else if (value.type() == typeid(std::vector<Value>)) {
+        } else if (value.type() == typeid(std::vector<std::any>)) {
             return true;  // All arrays are true in JS
         } else if (value.type() == typeid(std::nullptr_t)) {
             return false;  // null is false
@@ -72,6 +72,8 @@ namespace JS {
     inline std::string String(const std::any& value) {
         if (value.type() == typeid(std::string)) {
             return std::any_cast<std::string>(value);
+        } else if (value.type() == typeid(const char*)) {
+            return std::any_cast<const char*>(value);
         } else if (value.type() == typeid(double)) {
             return std::to_string(std::any_cast<double>(value));
         } else if (value.type() == typeid(bool)) {

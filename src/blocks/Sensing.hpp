@@ -6,11 +6,17 @@
 #include "util/Cast.hpp"
 #include "Globals.hpp"
 #include "platform/IPlatform.hpp"
-#include "Scene.hpp"
+#include "Runtime.hpp"
 #include "Sprite.hpp"
 
+namespace {
+    inline bool isTouchingPoint(const double x, const double y) {
+        return false;  // Stub
+    }
+}
+
 namespace Sensing {
-    inline void askAndWait(RenderedTarget& target, const Value& question) {
+    inline void askAndWait(RenderedTarget& target, const std::any& question) {
         // Stub
     }
 
@@ -18,19 +24,33 @@ namespace Sensing {
         return "";  // Stub
     }
 
-    inline bool touchingObject(const RenderedTarget& target, const Value& objectName) {
+    inline bool touchingObject(const RenderedTarget& target, const std::any& objectMenu) {
+        // return target.isTouchingObject(objectMenu);
         return false;  // Stub
     }
 
-    inline bool touchingColor(const RenderedTarget& target, const Value& color) {
+    inline bool touchingSprite(const RenderedTarget& target, const std::any& spriteName) {
+        const std::string spriteNameStr = Cast::toString(spriteName);
+        const RenderedTarget* firstClone = g_scene->getSpriteTargetByName(spriteNameStr);
+        if (!firstClone) return false;  // Sprite not found
+
+        // Filter out dragging clones
+        std::vector<const RenderedTarget*> drawableCandidates;
+        for (const auto& clonePtr : firstClone->sprite->clones) {
+            if (clonePtr->dragging) continue;
+            drawableCandidates.push_back(clonePtr.get());
+        }
+    }
+
+    inline bool touchingColor(const RenderedTarget& target, const std::any& color) {
         return false;  // Stub
     }
 
-    inline bool colorTouchingColor(const RenderedTarget& target, const Value& color1, const Value& color2) {  // This is like the Hitler of Scratch blocks
+    inline bool colorTouchingColor(const RenderedTarget& target, const std::any& color1, const std::any& color2) {  // This is like the Hitler of Scratch blocks
         return false;  // Stub
     }
 
-    inline double distanceTo(const RenderedTarget& target, const Value& distanceToMenu) {
+    inline double distanceTo(const RenderedTarget& target, const std::any& distanceToMenu) {
         if (target.isStage) return 10000.0;
 
         double targetX = 0.0;
@@ -48,11 +68,11 @@ namespace Sensing {
         return std::sqrt(dx * dx + dy * dy);
     }
 
-    inline void setDragMode(RenderedTarget& target, const Value& dragMode) {
+    inline void setDragMode(RenderedTarget& target, const std::any& dragMode) {
         target.setDraggable(Cast::toString(dragMode) == "draggable");
     }
 
-    inline double timer() {
+    inline double getTimer() {
         return g_timer;
     }
 
@@ -98,11 +118,11 @@ namespace Sensing {
         return 0.0;
     }
 
-    inline bool getKeyPressed(const Value& key) {
+    inline bool getKeyPressed(const std::any& key) {
         return g_platform ? g_platform->getKeyPressed(Cast::toString(key)) : false;
     }
 
-    inline double daysSince2000() {  // WE <3 THE DAYS SINCE 2000 BLOCK
+    inline double daysSince2000() {  // WE <3 THE DAYS SINCE 2000 BLOCK!!!
         using namespace std::chrono;
 
         const system_clock::time_point now = g_platform->getCurrentDateTime();
@@ -120,13 +140,13 @@ namespace Sensing {
         return getLoudness() > 10.0;
     }
 
-    inline Value getAttributeOf(const std::string& property, const Value& object) {
+    inline std::any getAttributeOf(const std::string& property, const std::any& object) {
         const RenderedTarget* attrTarget = nullptr;
 
-        if (object.isString() &&
+        if (object.type() == typeid(std::string) &&
             Cast::toString(object) == "_stage_") {
             attrTarget = g_scene->getTargetForStage();
-        } else if (object.isString()) {
+        } else if (object.type() == typeid(std::string)) {
             const std::string targetName = Cast::toString(object);
             attrTarget = g_scene->getSpriteTargetByName(targetName);
         }
@@ -160,9 +180,7 @@ namespace Sensing {
         }
 
         const Variable* variable = attrTarget->lookupVariableByNameAndType(property, "", true);
-        if (variable && std::holds_alternative<Value>(variable->value)) {
-            return std::get<Value>(variable->value);
-        }
+        if (variable) return variable->value;
 
         return 0.0;
     }

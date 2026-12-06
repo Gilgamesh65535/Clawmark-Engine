@@ -2,13 +2,34 @@
 
 #include "Sprite.hpp"
 #include "Variable.hpp"
+#include "Globals.hpp"
 
-namespace Sound {
-    inline void playSound(RenderedTarget& target, const Value& sound) {
-        // Stub
+#include "platform/IPlatform.hpp"
+
+namespace {
+    inline void _playSound(const std::any& soundMenu, const bool storeWaiting) {
+        return;  // Stub
     }
 
-    inline double playSoundAndWait(RenderedTarget& target, const Value& sound) {
+    inline void _getSoundIndex(const std::string& soundMenu) {
+        const int len = 0;
+    }
+}
+
+namespace Sound {
+    inline void playSound(RenderedTarget& target, const std::any& sound) {
+        if (!target.sprite) return;
+        const std::string name = Cast::toString(sound);
+        for (const auto& s : target.sprite->sounds) {
+            if (s.name == name) {
+                g_platform->platformPlaySound(s.assetId);
+                return;
+            }
+        }
+        // Scratch also accepts a 1-based number here, and silently does nothing if the name doesn't exist
+    }
+
+    inline double playSoundAndWait(RenderedTarget& target, const std::any& sound) {
         return 0.0;  // Stub
     }
 
@@ -16,12 +37,12 @@ namespace Sound {
         // Stub
     }
 
-    inline void setEffect(RenderedTarget& target, const Value& effect, const Value& effectValue) {
+    inline void setEffect(RenderedTarget& target, const std::any& effect, const std::any& effectValue) {
         // Stub
         // Returns a promise for a yield thing, not sure how that works yet
     }
 
-    inline void changeEffect(RenderedTarget& target, const Value& effect, const Value& effectValue) {
+    inline void changeEffect(RenderedTarget& target, const std::any& effect, const std::any& effectValue) {
         // Stub
         // Returns a promise for a yield thing, not sure how that works yet
     }
@@ -30,11 +51,11 @@ namespace Sound {
         // Stub
     }
 
-    inline void setVolume(RenderedTarget& target, const Value& volume) {
+    inline void setVolume(RenderedTarget& target, const std::any& volume) {
         // Stub
     }
 
-    inline void changeVolume(RenderedTarget& target, const Value& volume) {
+    inline void changeVolume(RenderedTarget& target, const std::any& volume) {
         // Stub
     }
 

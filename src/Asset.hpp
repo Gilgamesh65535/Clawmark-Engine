@@ -10,10 +10,10 @@ public:
     uint8_t bitmapResolution = 1;
     std::string dataFormat;
     std::string filename;
-    uint32_t rotationCenterX = 0;
-    uint32_t rotationCenterY = 0;
+    double rotationCenterX = 0;
+    double rotationCenterY = 0;
 
-    // These aren't stored in Scratch, but they're needed for the renderer, and so we save the costume width and height when loading the costume
+    // These aren't stored in project.json, but they're needed for the renderer, and so we save the costume width and height when loading the costume
     uint32_t width = 0;
     uint32_t height = 0;
 
@@ -43,4 +43,21 @@ public:
     std::string filename;  // 32-char hex string + ".wav", ".mp3", etc. ("md5ext" in Scratch's code)
     uint32_t rate;  // Sample rate in Hz
     uint32_t sampleCount;  // Number of samples in the sound
+
+    SoundAsset() = default;
+
+    // Constructor for Sound
+    SoundAsset(const std::string& name,
+            const std::string& assetId,
+            const std::string& dataFormat,
+            const std::string& filename,
+            uint32_t rate,
+            uint32_t sampleCount)
+        : name(name),
+          dataFormat(dataFormat),
+          assetId(assetId),
+          filename(filename),
+          rate(rate),
+          sampleCount(sampleCount)
+    {}
 };

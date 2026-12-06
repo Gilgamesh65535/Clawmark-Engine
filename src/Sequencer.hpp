@@ -1,24 +1,26 @@
 #pragma once
 
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "HatType.hpp"
-#include "Scene.hpp"
+#include "Runtime.hpp"
 #include "Thread.hpp"
 
-class Scene;  // Forward declaration of Sequencer so Scene can have a pointer to it without circular dependency
+class Scene;
 
-static constexpr double WORK_TIME = 0.75 * (1.0 / 30.0);  // Unused currently, will be used when multiple passes are implemented
+static constexpr double WORK_TIME = 0.75 * (1.0 / 30.0);
 
-class Sequencer {
-public:
-    // In Scratch's sequencer.js, these functions are called "stepThreads" and "stepThread",
-    // but that one character difference makes it so confusing so this is way better
+namespace Sequencer {
     void stepAllThreads(double dt);
-    void stepThread(Thread& thread);
+    inline void stepThread(Thread& thread);
 
-    void startHats(HatType type, Scene& scene);  // Starts all threads for a given hat type
+    void startHats(
+        HatType type,
+        const std::unordered_map<std::string, std::string>& optMatchFields = {},
+        RenderedTarget* optTarget = nullptr
+    );
+}
 
-    std::vector<std::unique_ptr<Thread>> threads;
-};
+extern std::vector<std::unique_ptr<Thread>> threads;

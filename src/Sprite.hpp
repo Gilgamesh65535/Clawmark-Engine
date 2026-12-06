@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -45,11 +46,13 @@ class Sprite {
 public:
     std::string name;  // In Scratch, it's saved as a UTF-16 string, but in project.json it's always UTF-8
     std::vector<CostumeAsset> costumes;
-    std::vector<SoundAsset>   sounds;
+    std::vector<SoundAsset> sounds;
 
     // All live instances (original + clones) of this sprite
     // The first element [0] is always the original RenderedTarget
     std::vector<std::unique_ptr<RenderedTarget>> clones;
+
+    RenderedTarget* createClone();
 };
 
 // Target:
@@ -63,6 +66,10 @@ public:
 
     Variable* lookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage = false);
     const Variable* lookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage = false) const;
+
+    void dispose() {
+        variables.clear();
+    }
 };
 
 // RenderedTarget:
@@ -154,12 +161,44 @@ public:
     }
 
     inline void setEffect(const std::string& effectName, double value) {
-        // Stub
+        std::cout << "setEffect '" << effectName << "' = " << value << "\n";
+        if (effectName == "color") {
+            effects.color = static_cast<float>(value);
+        } else if (effectName == "fisheye") {
+            effects.fisheye = static_cast<float>(value);
+        } else if (effectName == "whirl") {
+            effects.whirl = static_cast<float>(value);
+        } else if (effectName == "pixelate") {
+            effects.pixelate = static_cast<float>(value);
+        } else if (effectName == "mosaic") {
+            effects.mosaic = static_cast<float>(value);
+        } else if (effectName == "brightness") {
+            effects.brightness = static_cast<float>(value);
+        } else if (effectName == "ghost") {
+            effects.ghost = static_cast<float>(value);
+        }
+        if (visible) g_redrawRequested = true;
     }
 
     inline void clearEffects() {
         if (visible) g_redrawRequested = true;
         this->effects = Effects();
+    }
+
+    inline bool isTouchingObject(const std::string& requestedObject); /* {
+        if (requestedObject == "_mouse_") {
+            // TODO: If no mouse, return false
+            const double mouseX = g_platform ? g_platform->getMouseX() : 0.0;
+            const double mouseY = g_platform ? g_platform->getMouseY() : 0.0;
+            return this->isTouchingPoint(mouseX, mouseY);
+        } else if (requestedObject == "_edge_") {
+            // return this->isTouchingEdge();
+        }
+        // return this->isTouchingSprite(requestedObject);
+    } */
+
+    inline bool isTouchingPoint(const double x, const double y) {
+        return false;  // Stub
     }
 
     inline void setCostume(double index) {
@@ -179,6 +218,20 @@ public:
         currentCostume = static_cast<uint32_t>(indexInt);
     }
 
+    double getLayerOrder() const;
+
+    void goToFront();
+
+    void goToBack();
+
+    void goForwardLayers(double layers);
+
+    void goBackwardLayers(double layers);
+
+    void goBehindOther(const RenderedTarget* other);
+
+    RenderedTarget* makeClone();
+
 private:
-    std::pair<double, double> getFencedPosition(double newX, double newY);
+    // std::pair<double, double> getFencedPosition(double newX, double newY);
 };

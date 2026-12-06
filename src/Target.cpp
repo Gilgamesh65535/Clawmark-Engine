@@ -1,5 +1,5 @@
 #include "Globals.hpp"
-#include "Scene.hpp"
+#include "Runtime.hpp"
 #include "Sprite.hpp"
 
 Variable* Target::lookupVariableByNameAndType(const std::string& name, std::string type, bool skipStage) {

@@ -23,6 +23,9 @@ public:
     virtual void pollEvents() = 0;
     virtual bool shouldClose() const = 0;
 
+    // TEMPORARY: Super simple sound player that is probably not how Scratch actually does it, but it's a start
+    virtual void platformPlaySound(const std::string& soundName) = 0;
+
     // Sensing io stuff, like mouse position, keyboard input, etc. will be handled by the platform
     virtual double getMouseX() = 0;
     virtual double getMouseY() = 0;

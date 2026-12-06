@@ -3,7 +3,7 @@
 #include <random>
 #include "util/Cast.hpp"
 #include "Globals.hpp"
-#include "Scene.hpp"
+#include "Runtime.hpp"
 #include "Sequencer.hpp"
 #include "Sprite.hpp"
 #include "Variable.hpp"
@@ -13,12 +13,12 @@ namespace {
         // Stub
     }
 
-    inline void _setCostume(RenderedTarget& target, const Value& requestedCostume, bool optZeroIndex = false) {
-        if (requestedCostume.isDouble()) {
+    inline void _setCostume(RenderedTarget& target, const std::any& requestedCostume, bool optZeroIndex = false) {
+        if (requestedCostume.type() == typeid(double)) {
             // Numbers are always treated as costume indices
-            target.setCostume(requestedCostume.getDouble() - (optZeroIndex ? 0.0 : 1.0));  // Convert 1-based to 0-based
-        } else if (requestedCostume.isString()) {
-            const std::string& s = requestedCostume.getString();
+            target.setCostume(std::any_cast<double>(requestedCostume) - (optZeroIndex ? 0.0 : 1.0));  // Convert 1-based to 0-based
+        } else if (requestedCostume.type() == typeid(std::string)) {
+            const std::string& s = std::any_cast<const std::string&>(requestedCostume);
             // Try by name first
             int costumeNameIndex = -1;
             for (size_t i = 0; i < target.sprite->costumes.size(); ++i) {
@@ -45,12 +45,12 @@ namespace {
         }
     }
 
-    inline void _setBackdrop(RenderedTarget& target, const Value& requestedCostume, bool optZeroIndex = false) {
-        if (requestedCostume.isDouble()) {
+    inline void _setBackdrop(RenderedTarget& target, const std::any& requestedCostume, bool optZeroIndex = false) {
+        if (requestedCostume.type() == typeid(double)) {
             // Numbers are always treated as costume indices
-            target.setCostume(requestedCostume.getDouble() - (optZeroIndex ? 0.0 : 1.0));  // Convert 1-based to 0-based
-        } else if (requestedCostume.isString()) {
-            const std::string& s = requestedCostume.getString();
+            target.setCostume(std::any_cast<double>(requestedCostume) - (optZeroIndex ? 0.0 : 1.0));  // Convert 1-based to 0-based
+        } else if (requestedCostume.type() == typeid(std::string)) {
+            const std::string& s = std::any_cast<const std::string&>(requestedCostume);
             // Try by name first
             int costumeNameIndex = -1;
             for (size_t i = 0; i < target.sprite->costumes.size(); ++i) {
@@ -84,32 +84,38 @@ namespace {
                 // Try to parse as a number
                 target.setCostume(Cast::toNumber(requestedCostume) - 1.0);  // Convert 1-based to 0-based
             } else {
-                return;  // nothing matched, do nothing
+                return;  // Nothing matched, do nothing
             }
-            g_sequencer->startHats(HatType::WHEN_BACKDROP_SWITCHES_TO, *g_scene);
+            const std::string& newName = target.sprite->costumes[target.currentCostume].name;
+            Sequencer::startHats(HatType::WHEN_BACKDROP_SWITCHES_TO, {{"BACKDROP", newName}});
         }
     }
 
-    inline double ClampEffect() {
-        // Stub
-        return 0.0;
+    inline double clampEffect(const std::string& effect, double value) {
+        double clampedValue = value;
+        if (effect == "ghost") {
+            clampedValue = std::clamp(value, 0.0, 100.0);
+        } else if (effect == "brightness") {
+            clampedValue = std::clamp(value, -100.0, 100.0);
+        }
+        return clampedValue;
     }
 }
 
 namespace Looks {
-    inline void say(RenderedTarget& target, const Value& message) {
+    inline void say(RenderedTarget& target, const std::any& message) {
         // Stub
     }
 
-    inline void sayForSecs(RenderedTarget& target, const Value& message, const Value& seconds) {
+    inline void sayForSecs(RenderedTarget& target, const std::any& message, const std::any& seconds) {
         // Stub
     }
 
-    inline void think(RenderedTarget& target, const Value& message) {
+    inline void think(RenderedTarget& target, const std::any& message) {
         // Stub
     }
 
-    inline void thinkForSecs(RenderedTarget& target, const Value& message, const Value& seconds) {
+    inline void thinkForSecs(RenderedTarget& target, const std::any& message, const std::any& seconds) {
         // Stub
     }
 
@@ -123,7 +129,7 @@ namespace Looks {
         _renderBubble(target);
     }
 
-    inline void switchCostume(RenderedTarget& target, const Value& costumeValue) {
+    inline void switchCostume(RenderedTarget& target, const std::any& costumeValue) {
         _setCostume(target, costumeValue, false);
     }
 
@@ -131,62 +137,88 @@ namespace Looks {
         _setCostume(target, target.currentCostume + 1.0, true);
     }
 
-    inline void switchBackdrop(const Value& costumeValue) {
-        if (!g_scene) return;
+    inline void switchBackdrop(const std::any& costumeValue) {
         RenderedTarget* stage = g_scene->getTargetForStage();
         if (stage) _setBackdrop(*stage, costumeValue, false);
     }
 
-    inline void switchBackdropAndWait(const Value& costumeValue) {
+    inline void switchBackdropAndWait(const std::any& costumeValue) {
         // Stub
     }
 
     inline void nextBackdrop() {
-        if (!g_scene) return;
         RenderedTarget* stage = g_scene->getTargetForStage();
         if (stage) _setBackdrop(*stage, stage->currentCostume + 1.0, true);
     }
 
-    inline void changeEffect(RenderedTarget& target, const Value& effectName, const Value& effectValue) {
-        // Stub
+    inline void changeEffect(RenderedTarget& target, const std::any& effect, const std::any& change) {
+        const std::string effectName = JS::toLowerCase(Cast::toString(effect));
+        const double changeValue = Cast::toNumber(change);
+
+        double currentValue = 0.0;
+        if (effectName == "color") {
+            currentValue = target.effects.color;
+        } else if (effectName == "fisheye") {
+            currentValue = target.effects.fisheye;
+        } else if (effectName == "whirl") {
+            currentValue = target.effects.whirl;
+        } else if (effectName == "pixelate") {
+            currentValue = target.effects.pixelate;
+        } else if (effectName == "mosaic") {
+            currentValue = target.effects.mosaic;
+        } else if (effectName == "brightness") {
+            currentValue = target.effects.brightness;
+        } else if (effectName == "ghost") {
+            currentValue = target.effects.ghost;
+        }
+
+        const double newValue = clampEffect(effectName, changeValue + currentValue);
+        target.setEffect(effectName, newValue);
     }
 
-    inline void setEffect(RenderedTarget& target, const Value& effectName, const Value& effectValue) {
-        // Stub
+    inline void setEffect(RenderedTarget& target, const std::any& effect, const std::any& value) {
+        const std::string effectName = JS::toLowerCase(Cast::toString(effect));
+        const double valueNumber = Cast::toNumber(value);
+        const double clampedValue = clampEffect(effectName, valueNumber);
+        target.setEffect(effectName, clampedValue);
     }
 
     inline void clearEffects(RenderedTarget& target) {
         target.clearEffects();
     }
 
-    inline void changeSize(RenderedTarget& target, const Value& change) {
+    inline void changeSize(RenderedTarget& target, const std::any& change) {
         target.setSize(target.size + Cast::toNumber(change));
     }
 
-    inline void setSize(RenderedTarget& target, const Value& size) {
+    inline void setSize(RenderedTarget& target, const std::any& size) {
         target.setSize(Cast::toNumber(size));
     }
 
     inline void goToFrontBack(RenderedTarget& target, const std::string& frontBack) {
         if (target.isStage) return;
         if (frontBack == "front") {
-            // target.GoToFront();
+            target.goToFront();
         } else if (frontBack == "back") {
-            // target.GoToBack();
+            target.goToBack();
         }
-        // Stub
     }
 
-    inline void goToForwardBackwardLayers(RenderedTarget& target, const Value& layers) {
-        if (target.isStage) return;
-        // Stub
+    inline void goForwardBackwardLayers(RenderedTarget& target, const std::string& forwardBackward, const std::any& num) {
+        if (!target.isStage) {
+            if (forwardBackward == "forward") {
+                target.goForwardLayers(Cast::toNumber(num));
+            } else if (forwardBackward == "backward") {
+                target.goBackwardLayers(Cast::toNumber(num));
+            }
+        }
     }
 
     inline double getSize(const RenderedTarget& target) {
         return std::round(target.size);
     }
 
-    inline Value getBackdropNumberName(const std::string& numberName) {
+    inline std::any getBackdropNumberName(const std::string& numberName) {
         RenderedTarget* stage = g_scene->getTargetForStage();
         if (numberName == "number") {
             return static_cast<double>(stage->currentCostume) + 1.0;
@@ -195,7 +227,7 @@ namespace Looks {
         }
     }
 
-    inline Value getCostumeNumberName(const RenderedTarget& target, const std::string& numberName) {
+    inline std::any getCostumeNumberName(const RenderedTarget& target, const std::string& numberName) {
         if (numberName == "number") {
             return static_cast<double>(target.currentCostume) + 1.0;
         } else {  // Name

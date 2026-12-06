@@ -9,33 +9,18 @@
 #include <string>
 #include <variant>
 #include "js/JSLib.hpp"
-#include "Variable.hpp"
 
 class Cast {
 public:
-    inline static double toNumber(double value) { return std::isnan(value) ? 0.0 : value; }
-    inline static bool toBoolean(double value) { return value != 0.0 && !std::isnan(value); }
-    inline static std::string toString(double value) { return std::to_string(value); }
-    inline static bool isInt(double value) { return std::floor(value) == value; }
-
-    inline static double toNumber(const Value& value) { return toNumber(value.data); }
-    inline static bool toBoolean(const Value& value) { return toBoolean(value.data); }
-    inline static std::string toString(const Value& value) { return toString(value.data); }
-    inline static bool isInt(const Value& value) { return isInt(toNumber(value)); }
-
     inline static double toNumber(const std::any& value) {
         if (value.type() == typeid(double)) {
             const double number = std::any_cast<double>(value);
-            if (std::isnan(number)) { return 0.0; }  // Return 0.0 for NaN values
-            else { return number; }  // Already a number, return it directly
-        } else if (value.type() == typeid(bool)) {
-            return std::any_cast<bool>(value) ? 1.0 : 0.0;  // Convert boolean to number
-        } else if (value.type() == typeid(std::string)) {
-            const double n = JS::Number(std::any_cast<std::string>(value));
-            if (std::isnan(n)) { return 0.0; }  // Return 0.0 for NaN values
-            else { return n; }  // Already a number, return it directly
+            if (std::isnan(number)) return 0.0;  // Return 0.0 for NaN values
+            else return number;  // Already a number, return it directly
         }
-        return 0.0;  // Default case, should not happen
+        const double n = JS::Number(value);
+        if (std::isnan(n)) return 0.0;  // Return 0.0 for NaN values
+        return n;
     }
 
     inline static bool toBoolean(const std::any& value) {
@@ -54,17 +39,10 @@ public:
     }
 
     inline static std::string toString(const std::any& value) {
-        if (value.type() == typeid(std::string)) {
-            return std::any_cast<std::string>(value);
-        } else if (value.type() == typeid(double)) {
-            return std::to_string(std::any_cast<double>(value));
-        } else if (value.type() == typeid(bool)) {
-            return std::any_cast<bool>(value) ? "true" : "false";
-        }
-        return "";  // Default case, should not happen
+        return JS::String(value);
     }
 
-    inline static std::list<double> toRgbColorList(Value value) {
+    inline static std::list<double> toRgbColorList(const std::any& value) {
         return {0.0, 0.0, 0.0};  // Stub
     }
 
@@ -111,10 +89,10 @@ public:
     inline static ListIndex LIST_ALL() { return std::string("ALL"); }
     inline static ListIndex LIST_INVALID() { return std::string("INVALID"); }
 
-    inline static ListIndex toListIndex(const Value& index, size_t length, bool acceptAll = false) {
-        if (!index.isDouble()) {
-            if (index.isString()) {
-                const std::string s = JS::toLowerCase(index.getString());
+    inline static ListIndex toListIndex(const std::any& index, size_t length, bool acceptAll = false) {
+        if (index.type() != typeid(double)) {
+            if (index.type() == typeid(std::string)) {
+                const std::string s = JS::toLowerCase(Cast::toString(index));
                 if (s == "all") {
                     return acceptAll ? LIST_ALL() : LIST_INVALID();
                 }

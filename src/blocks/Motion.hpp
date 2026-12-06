@@ -14,7 +14,7 @@ namespace {
 }
 
 namespace Motion {
-    inline void moveSteps(RenderedTarget& target, const Value& steps) {
+    inline void moveSteps(RenderedTarget& target, const std::any& steps) {
         // Convert Scratch direction to radians
         const double angleRad = (target.direction - 90.0) * (M_PI / 180.0);
         const double stepCount = Cast::toNumber(steps);
@@ -22,34 +22,34 @@ namespace Motion {
                     target.y + stepCount * std::sin(angleRad));
     }
 
-    inline void goToXY(RenderedTarget& target, const Value& x, const Value& y) {
+    inline void goToXY(RenderedTarget& target, const std::any& x, const std::any& y) {
         target.setXY(Cast::toNumber(x), Cast::toNumber(y));
     }
 
-    inline void getTargetXY(const Value& targetName) {
+    inline void getTargetXY(const std::any& targetName) {
         // Stub
     }
 
-    inline void goTo() {
+    inline void goTo(RenderedTarget& target, const std::any& targetName) {
         // Stub
     }
 
-    inline void turnRight(RenderedTarget& target, const Value& degrees) {
+    inline void turnRight(RenderedTarget& target, const std::any& degrees) {
         target.setDirection(target.direction + Cast::toNumber(degrees));
     }
 
-    inline void turnLeft(RenderedTarget& target, const Value& degrees) {
+    inline void turnLeft(RenderedTarget& target, const std::any& degrees) {
         target.setDirection(target.direction - Cast::toNumber(degrees));
     }
 
-    inline void pointInDirection(RenderedTarget& target, const Value& direction) {
+    inline void pointInDirection(RenderedTarget& target, const std::any& direction) {
         target.setDirection(Cast::toNumber(direction));
     }
 
-    inline void pointTowards(RenderedTarget& target, const Value& targetName) {
-        if (!targetName.isString()) return;
+    inline void pointTowards(RenderedTarget& target, const std::any& targetName) {
+        if (targetName.type() != typeid(std::string)) return;
 
-        const std::string& name = targetName.getString();
+        const std::string& name = Cast::toString(targetName);
         if (name == "_mouse_") {
             // Stub: Get mouse position from platform
             return;
@@ -62,11 +62,11 @@ namespace Motion {
         }
     }
 
-    inline void glide(RenderedTarget& target, const Value& seconds, const Value& x, const Value& y) {
+    inline void glide(RenderedTarget& target, const std::any& seconds, const std::any& x, const std::any& y) {
         // Stub
     }
 
-    inline void glideTo(RenderedTarget& target, const Value& seconds, const Value& targetName) {
+    inline void glideTo(RenderedTarget& target, const std::any& seconds, const std::any& targetName) {
         // Stub
     }
 
@@ -75,19 +75,19 @@ namespace Motion {
         target.rotationStyle = style;
     }
 
-    inline void changeX(RenderedTarget& target, const Value& dx) {
+    inline void changeX(RenderedTarget& target, const std::any& dx) {
         target.setXY(target.x + Cast::toNumber(dx), target.y);
     }
 
-    inline void setX(RenderedTarget& target, const Value& x) {
+    inline void setX(RenderedTarget& target, const std::any& x) {
         target.setXY(Cast::toNumber(x), target.y);
     }
 
-    inline void changeY(RenderedTarget& target, const Value& dy) {
+    inline void changeY(RenderedTarget& target, const std::any& dy) {
         target.setXY(target.x, target.y + Cast::toNumber(dy));
     }
 
-    inline void setY(RenderedTarget& target, const Value& y) {
+    inline void setY(RenderedTarget& target, const std::any& y) {
         target.setXY(target.x, Cast::toNumber(y));
     }
 
@@ -97,5 +97,9 @@ namespace Motion {
 
     inline double getY(const RenderedTarget& target) {
         return limitPrecision(target.y);
+    }
+
+    inline double getDirection(const RenderedTarget& target) {
+        return target.direction;
     }
 }

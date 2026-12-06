@@ -28,6 +28,7 @@ public:
     HatType hatType;
     int state = 0;  // Which step of the script we're on
     bool isKilled = false;
+    int scriptId = -1;
 
     RenderedTarget* target = nullptr;  // Which sprite instance owns this thread
 
