@@ -24,22 +24,9 @@ namespace Sensing {
         return "";  // Stub
     }
 
-    inline bool touchingObject(const RenderedTarget& target, const std::any& objectMenu) {
-        // return target.isTouchingObject(objectMenu);
-        return false;  // Stub
-    }
-
-    inline bool touchingSprite(const RenderedTarget& target, const std::any& spriteName) {
-        const std::string spriteNameStr = Cast::toString(spriteName);
-        const RenderedTarget* firstClone = g_scene->getSpriteTargetByName(spriteNameStr);
-        if (!firstClone) return false;  // Sprite not found
-
-        // Filter out dragging clones
-        std::vector<const RenderedTarget*> drawableCandidates;
-        for (const auto& clonePtr : firstClone->sprite->clones) {
-            if (clonePtr->dragging) continue;
-            drawableCandidates.push_back(clonePtr.get());
-        }
+    inline bool touchingObject(RenderedTarget& target, const std::any& objectMenu) {
+        std::string objectMenuStr = Cast::toString(objectMenu);
+        return target.isTouchingObject(objectMenuStr);
     }
 
     inline bool touchingColor(const RenderedTarget& target, const std::any& color) {
